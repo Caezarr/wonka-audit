@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- CLI flags that take a value (`--out`, `--org`, `--since`...) now fail with "Missing value for <flag>" instead of swallowing the next flag (`--out --local` used to write to `./--local`)
+- `--compare` requires both paths; `--min-cohort-size` must be an integer
+- `--since` after `--until` is rejected instead of producing an empty report
+
 ## [0.3.2] - 2026
 
 ### Added
