@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { parseArgs } from "../src/lib/args.js";
+import { deriveWindow } from "../src/lib/time.js";
 
 test("parseArgs supports privacy explanation", () => {
   const args = parseArgs(["--explain-privacy"]);
@@ -34,4 +35,28 @@ test("parseArgs supports one-flag share generation", () => {
   const args = parseArgs(["--share", "--out", "report"]);
   assert.equal(args.share, true);
   assert.equal(args.out, "report");
+});
+
+test("parseArgs rejects a value flag followed by another flag", () => {
+  assert.throws(() => parseArgs(["--out", "--local"]), /Missing value for --out/);
+  assert.throws(() => parseArgs(["--org"]), /Missing value for --org/);
+});
+
+test("parseArgs requires two compare paths", () => {
+  assert.throws(() => parseArgs(["--compare", "m0.json"]), /Missing value for --compare/);
+  assert.throws(() => parseArgs(["--compare", "m0.json", "--local"]), /Missing value for --compare/);
+});
+
+test("parseArgs rejects a non-numeric cohort size", () => {
+  assert.throws(() => parseArgs(["--min-cohort-size", "five"]), /must be an integer/);
+  assert.equal(parseArgs(["--min-cohort-size", "7"]).minCohortSize, 7);
+});
+
+test("deriveWindow rejects --since after --until", () => {
+  assert.throws(
+    () => deriveWindow({ since: "2026-07-01", until: "2026-06-01" }),
+    /--since must be on or before --until/
+  );
+  const window = deriveWindow({ since: "2026-06-01", until: "2026-06-01" });
+  assert.ok(window.start.getTime() < window.end.getTime());
 });
