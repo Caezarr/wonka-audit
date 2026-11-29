@@ -6,6 +6,9 @@ export function deriveWindow(args) {
     const end = args.until ? endOfDay(parseDateInput(args.until)) : new Date();
     assertValidDate(start, "--since");
     assertValidDate(end, "--until");
+    if (start.getTime() > end.getTime()) {
+      throw new Error("--since must be on or before --until");
+    }
     return { start, end };
   }
 

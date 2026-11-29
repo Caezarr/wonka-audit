@@ -1,3 +1,19 @@
+/**
+ * Value of the flag at argv[i]. Throws when the value is missing or is the
+ * next flag, so "--out --local" no longer writes the report to "./--local".
+ * @param {string[]} argv
+ * @param {number} i
+ * @param {string} flag
+ * @returns {string}
+ */
+function takeValue(argv, i, flag) {
+  const value = argv[i + 1];
+  if (value === undefined || value.startsWith("--")) {
+    throw new Error(`Missing value for ${flag}`);
+  }
+  return value;
+}
+
 export function parseArgs(argv) {
   const args = {
     preview: false,
@@ -33,18 +49,22 @@ export function parseArgs(argv) {
     else if (arg === "--preview") args.preview = true;
     else if (arg === "--local") args.local = true;
     else if (arg === "--upload") args.upload = true;
-    else if (arg === "--compare") args.compare = [argv[++i], argv[++i]].filter(Boolean);
-    else if (arg === "--aggregate") args.aggregate = argv[++i] ?? null;
+    else if (arg === "--compare") args.compare = [takeValue(argv, i++, arg), takeValue(argv, i++, arg)];
+    else if (arg === "--aggregate") args.aggregate = takeValue(argv, i++, arg);
     else if (arg === "--share") {
       const next = argv[i + 1];
       if (next && !next.startsWith("--")) args.share = argv[++i];
       else args.share = true;
     }
-    else if (arg === "--share-url") args.shareUrl = argv[++i] ?? null;
-    else if (arg === "--sign-private-key") args.signPrivateKey = argv[++i] ?? null;
-    else if (arg === "--verify-signature") args.verifySignature = argv[++i] ?? null;
-    else if (arg === "--public-key") args.publicKey = argv[++i] ?? null;
-    else if (arg === "--min-cohort-size") args.minCohortSize = Number(argv[++i]);
+    else if (arg === "--share-url") args.shareUrl = takeValue(argv, i++, arg);
+    else if (arg === "--sign-private-key") args.signPrivateKey = takeValue(argv, i++, arg);
+    else if (arg === "--verify-signature") args.verifySignature = takeValue(argv, i++, arg);
+    else if (arg === "--public-key") args.publicKey = takeValue(argv, i++, arg);
+    else if (arg === "--min-cohort-size") {
+      const size = Number(takeValue(argv, i++, arg));
+      if (!Number.isInteger(size)) throw new Error("--min-cohort-size must be an integer");
+      args.minCohortSize = size;
+    }
     else if (arg === "--include-examples") args.includeExamples = true;
     else if (arg === "--no-content") args.noContent = true;
     else if (arg === "--no-open") args.noOpen = true;
@@ -53,15 +73,15 @@ export function parseArgs(argv) {
       args.noContent = true;
     }
     else if (arg === "--explain-privacy") args.explainPrivacy = true;
-    else if (arg === "--org") args.org = argv[++i] ?? args.org;
-    else if (arg === "--team") args.team = argv[++i] ?? null;
-    else if (arg === "--period") args.period = argv[++i] ?? args.period;
-    else if (arg === "--run-label") args.runLabel = argv[++i] ?? null;
-    else if (arg === "--training-date") args.trainingDate = argv[++i] ?? null;
-    else if (arg === "--since") args.since = argv[++i] ?? null;
-    else if (arg === "--until") args.until = argv[++i] ?? null;
+    else if (arg === "--org") args.org = takeValue(argv, i++, arg);
+    else if (arg === "--team") args.team = takeValue(argv, i++, arg);
+    else if (arg === "--period") args.period = takeValue(argv, i++, arg);
+    else if (arg === "--run-label") args.runLabel = takeValue(argv, i++, arg);
+    else if (arg === "--training-date") args.trainingDate = takeValue(argv, i++, arg);
+    else if (arg === "--since") args.since = takeValue(argv, i++, arg);
+    else if (arg === "--until") args.until = takeValue(argv, i++, arg);
     else if (arg === "--out") {
-      args.out = argv[++i] ?? args.out;
+      args.out = takeValue(argv, i++, arg);
       args.outProvided = true;
     }
     else throw new Error(`Unknown argument: ${arg}`);
