@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CLI flags that take a value (`--out`, `--org`, `--since`...) now fail with "Missing value for <flag>" instead of swallowing the next flag (`--out --local` used to write to `./--local`)
 - `--compare` requires both paths; `--min-cohort-size` must be an integer
 - `--since` after `--until` is rejected instead of producing an empty report
+- Impossible calendar dates (`--since 2026-02-31`, `--training-date 2026-04-31`) are rejected instead of silently rolling over into the next month
+- An explicit `--until` timestamp (`2026-11-30T12:00`) is honored as given; only a date-only `--until` covers the whole day
 
 ## [0.3.2] - 2026
 

@@ -3,7 +3,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 export function deriveWindow(args) {
   if (args.since || args.until) {
     const start = args.since ? parseDateInput(args.since) : new Date(Date.now() - 30 * DAY_MS);
-    const end = args.until ? endOfDay(parseDateInput(args.until)) : new Date();
+    const end = args.until ? parseUntil(args.until) : new Date();
     assertValidDate(start, "--since");
     assertValidDate(end, "--until");
     if (start.getTime() > end.getTime()) {
@@ -36,6 +36,19 @@ export function deriveWindow(args) {
   };
 }
 
+/**
+ * A date-only --until (YYYY-MM-DD) covers that whole local day; an explicit
+ * timestamp (e.g. 2026-11-30T12:00) is honored as given.
+ */
+function parseUntil(value) {
+  const date = parseDateInput(value);
+  return isDateOnly(value) ? endOfDay(date) : date;
+}
+
+function isDateOnly(value) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(String(value));
+}
+
 function endOfDay(date) {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate(), 23, 59, 59, 999);
 }
@@ -43,7 +56,15 @@ function endOfDay(date) {
 function parseDateInput(value) {
   const text = String(value);
   const match = text.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  if (match) return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+  if (match) {
+    const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])];
+    const date = new Date(year, month - 1, day);
+    // new Date(2026, 1, 31) silently rolls over to March 3: treat it as invalid instead.
+    if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) {
+      return new Date(Number.NaN);
+    }
+    return date;
+  }
   return new Date(text);
 }
 
