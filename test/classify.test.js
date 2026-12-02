@@ -15,3 +15,10 @@ test("isValidationCommand detects common checks", () => {
   assert.equal(isValidationCommand("git status"), true);
   assert.equal(isValidationCommand("echo hello"), false);
 });
+
+test("classifyPrompt flags corrections typed with smart apostrophes", () => {
+  assert.equal(classifyPrompt("don\u2019t touch the config, keep the old value").correction, true);
+  assert.equal(classifyPrompt("that\u2019s not what I asked").correction, true);
+  assert.equal(classifyPrompt("don't touch the config").correction, true);
+  assert.equal(classifyPrompt("add a CSV export to the dashboard").correction, false);
+});
