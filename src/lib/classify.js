@@ -33,7 +33,8 @@ export function classifyPrompt(text) {
     vague: words.length < 10 && signalCount < 2,
     contextualized: signalCount >= 2,
     constrained: hasConstraint,
-    correction: CORRECTION_RE.test(value)
+    // Smart quotes (macOS / iOS autocorrect) write "don’t" with U+2019, which the ASCII rule misses.
+    correction: CORRECTION_RE.test(value.replace(/[\u2018\u2019\u02BC]/g, "'"))
   };
 }
 
