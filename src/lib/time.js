@@ -3,7 +3,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 export function deriveWindow(args) {
   if (args.since || args.until) {
     const start = args.since ? parseDateInput(args.since) : new Date(Date.now() - 30 * DAY_MS);
-    const end = args.until ? endOfDay(parseDateInput(args.until)) : new Date();
+    const end = args.until ? parseUntil(args.until) : new Date();
     assertValidDate(start, "--since");
     assertValidDate(end, "--until");
     if (start.getTime() > end.getTime()) {
@@ -34,6 +34,19 @@ export function deriveWindow(args) {
     start: new Date(training.getTime() + (month - 1) * 30 * DAY_MS),
     end: new Date(training.getTime() + month * 30 * DAY_MS - 1)
   };
+}
+
+/**
+ * A date-only --until (YYYY-MM-DD) covers that whole local day; an explicit
+ * timestamp (e.g. 2026-11-30T12:00) is honored as given.
+ */
+function parseUntil(value) {
+  const date = parseDateInput(value);
+  return isDateOnly(value) ? endOfDay(date) : date;
+}
+
+function isDateOnly(value) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(String(value));
 }
 
 function endOfDay(date) {
