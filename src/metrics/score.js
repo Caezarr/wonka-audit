@@ -27,8 +27,10 @@ export function buildMetrics({ sessions, git }) {
   const taskMix = {};
   const sourceMix = {};
   for (const s of sessions) {
-    for (const c of s.task_categories || ["other"]) taskMix[c] = (taskMix[c] || 0) + 1;
     sourceMix[s.tool] = (sourceMix[s.tool] || 0) + 1;
+  }
+  for (const s of contentObservable) {
+    for (const c of s.task_categories || ["other"]) taskMix[c] = (taskMix[c] || 0) + 1;
   }
   for (const key of Object.keys(taskMix)) taskMix[key] = round(taskMix[key] / Math.max(1, contentObservable.length));
   for (const key of Object.keys(sourceMix)) sourceMix[key] = round(sourceMix[key] / Math.max(1, total));
