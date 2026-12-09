@@ -5,10 +5,10 @@ export function renderWrappedCardSvg(audit) {
   const wrapped = buildWrappedRecap(audit);
   const m = audit.metrics;
   const score = audit.score.ai_practice_score || 0;
-  const validation = m.verifiable_impact?.validation_rate || 0;
-  const fileContext = m.business_usage?.file_context_rate || 0;
-  const context = m.interaction_quality?.contextualized_prompt_rate || 0;
-  const workflow = m.business_usage?.advanced_workflow_rate || 0;
+  const validation = m.verifiable_impact?.validation_rate;
+  const fileContext = m.business_usage?.file_context_rate;
+  const context = m.interaction_quality?.contextualized_prompt_rate;
+  const workflow = m.business_usage?.advanced_workflow_rate;
   const windowLabel = `${audit.collection_window.start.slice(0, 10)} to ${audit.collection_window.end.slice(0, 10)}`;
   const line = `${wrapped.profile.name}: ${m.wrapped_summary?.conversations || 0} AI conversations, mostly around ${wrapped.top_use_case.toLowerCase()}.`;
 
@@ -104,7 +104,8 @@ function wrappedText(text, x, y, size, lineHeight, color, anchor, maxWidth) {
 }
 
 function contextHint(metrics) {
-  const vague = metrics.interaction_quality?.vague_prompt_rate || 0;
+  const vague = metrics.interaction_quality?.vague_prompt_rate;
+  if (vague === null || vague === undefined) return "signal not observable";
   if (vague > 0.3) return "lower vague prompts";
   return "strong input signal";
 }

@@ -41,3 +41,42 @@ test("buildScore exposes directional confidence metadata", () => {
   assert.equal(score.calibration.model, "local_individual_v3_directional");
   assert.ok(score.calibration.priority_levers.length > 0);
 });
+
+test("task_category_mix ignores sessions without content classification", () => {
+  const classified = {
+    ...session,
+    task_categories: ["testing"]
+  };
+  const metadataOnly = {
+    ...session,
+    tool: "cursor",
+    task_categories: ["other"],
+    capabilities: { content_classification: false, validation_detection: false }
+  };
+  const metrics = buildMetrics({ sessions: [classified, metadataOnly], git: {} });
+  assert.equal(metrics.business_usage.task_category_mix.testing, 1);
+  assert.equal(metrics.business_usage.task_category_mix.other, undefined);
+  assert.equal(metrics.wrapped_summary.top_use_case, "testing");
+  assert.equal(metrics.adoption.source_mix.codex, 0.5);
+  assert.equal(metrics.adoption.source_mix.cursor, 0.5);
+});
+
+test("iteration_count_avg is not diluted by metadata-only sessions", () => {
+  const classified = { ...session, user_turns: 4 };
+  const metadataOnly = {
+    ...session,
+    user_turns: 10,
+    capabilities: { content_classification: false, validation_detection: false }
+  };
+  const mixed = buildMetrics({ sessions: [classified, metadataOnly], git: {} });
+  assert.equal(mixed.interaction_quality.iteration_count_avg, 4);
+
+  const unobservable = buildMetrics({
+    sessions: [{ ...session, capabilities: { content_classification: false } }],
+    git: {}
+  });
+  assert.equal(unobservable.interaction_quality.iteration_count_avg, null);
+
+  const empty = buildMetrics({ sessions: [], git: {} });
+  assert.equal(empty.interaction_quality.iteration_count_avg, 0);
+});

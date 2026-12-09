@@ -27,8 +27,10 @@ export function buildMetrics({ sessions, git }) {
   const taskMix = {};
   const sourceMix = {};
   for (const s of sessions) {
-    for (const c of s.task_categories || ["other"]) taskMix[c] = (taskMix[c] || 0) + 1;
     sourceMix[s.tool] = (sourceMix[s.tool] || 0) + 1;
+  }
+  for (const s of contentObservable) {
+    for (const c of s.task_categories || ["other"]) taskMix[c] = (taskMix[c] || 0) + 1;
   }
   for (const key of Object.keys(taskMix)) taskMix[key] = round(taskMix[key] / Math.max(1, contentObservable.length));
   for (const key of Object.keys(sourceMix)) sourceMix[key] = round(sourceMix[key] / Math.max(1, total));
@@ -77,7 +79,7 @@ export function buildMetrics({ sessions, git }) {
       constraint_rate: nullableRate(promptTotals.constrained, promptTotals.user),
       correction_rate: nullableRate(promptTotals.corrections, promptTotals.user),
       abandoned_session_rate: rate(abandoned, total),
-      iteration_count_avg: total ? round(promptTotals.user / total) : 0
+      iteration_count_avg: total === 0 ? 0 : nullableRate(promptTotals.user, contentObservable.length)
     },
     verifiable_impact: {
       tool_action_rate: rate(action, total),

@@ -48,3 +48,16 @@ test("renderWrappedCardSvg creates a standalone share card", () => {
   assert.match(svg, /wonka-ai.com/);
   assert.doesNotMatch(svg, /undefined/);
 });
+
+test("unobservable rates render as n/a, not 0%", () => {
+  const svg = renderWrappedCardSvg({
+    ...audit,
+    metrics: {
+      ...audit.metrics,
+      interaction_quality: { contextualized_prompt_rate: null, vague_prompt_rate: null },
+      verifiable_impact: { validation_rate: null }
+    }
+  });
+  assert.match(svg, /n\/a context-rich/);
+  assert.doesNotMatch(svg, /0% context-rich/);
+});

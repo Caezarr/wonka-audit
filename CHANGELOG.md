@@ -14,6 +14,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `--since` after `--until` is rejected instead of producing an empty report
 - Impossible calendar dates (`--since 2026-02-31`, `--training-date 2026-04-31`) are rejected instead of silently rolling over into the next month
 - An explicit `--until` timestamp (`2026-11-30T12:00`) is honored as given; only a date-only `--until` covers the whole day
+- `task_category_mix` and top use case ignore sessions without content classification, so metadata-only rows no longer inflate shares above 100%
+- `iteration_count_avg` is averaged over content-observable sessions; a fully unobservable window is `null` instead of `0`
+- Missing validation/prompt rates stay unobservable in Wrapped, compare follow-up and the SVG card (`n/a`), instead of being treated as `0`
 
 ## [0.3.2] - 2026
 

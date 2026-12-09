@@ -72,3 +72,33 @@ test("renderHtmlReport creates the local report page", () => {
   assert.match(html, /No prompts, code, secrets/);
   assert.doesNotMatch(html, /undefined/);
 });
+
+test("unobservable validation is not treated as a proof gap", () => {
+  const wrapped = buildWrappedRecap({
+    ...audit,
+    score: {
+      ...audit.score,
+      ai_practice_score: 62,
+      calibration: { priority_levers: [] }
+    },
+    metrics: {
+      ...audit.metrics,
+      interaction_quality: { contextualized_prompt_rate: null, vague_prompt_rate: null },
+      business_usage: { advanced_workflow_rate: 0.61, file_context_rate: 0.55 },
+      verifiable_impact: { validation_rate: null }
+    }
+  });
+  assert.notEqual(wrapped.profile.name, "The Workflow Sprinter");
+  assert.doesNotMatch(wrapped.headline, /ending more work with proof/);
+  assert.equal(wrapped.next_moves.some((move) => /proof/i.test(move.title)), false);
+
+  const html = renderHtmlReport({
+    ...audit,
+    metrics: {
+      ...audit.metrics,
+      interaction_quality: { contextualized_prompt_rate: null, vague_prompt_rate: null },
+      verifiable_impact: { validation_rate: null }
+    }
+  });
+  assert.doesNotMatch(html, /already carry useful signal/);
+});

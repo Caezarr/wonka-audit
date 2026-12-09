@@ -41,19 +41,19 @@ export function buildWrappedRecap(audit) {
 }
 
 function chooseProfile({ score, workflowRate, validationRate, contextRate, vagueRate }) {
-  if (score >= 78 && validationRate >= 0.35) {
+  if (score >= 78 && isRate(validationRate) && validationRate >= 0.35) {
     return {
       name: "The Proof Builder",
       description: "You are already turning AI into useful work. The next edge is standardizing the best workflows for the team."
     };
   }
-  if (workflowRate >= 0.5 && validationRate < 0.3) {
+  if (workflowRate >= 0.5 && isRate(validationRate) && validationRate < 0.3) {
     return {
       name: "The Workflow Sprinter",
       description: "You use AI in real work, but the final verification habit is where the next gains sit."
     };
   }
-  if (contextRate >= 0.45 && vagueRate <= 0.25) {
+  if (isRate(contextRate) && isRate(vagueRate) && contextRate >= 0.45 && vagueRate <= 0.25) {
     return {
       name: "The Context Giver",
       description: "You give AI enough signal to be useful. Now convert that clarity into repeatable workflows and proof."
@@ -73,7 +73,7 @@ function chooseProfile({ score, workflowRate, validationRate, contextRate, vague
 
 function buildHeadline({ profile, score, topUseCase, validationRate, workflowRate }) {
   if (score >= 80) return `${profile.name}: strong AI practice led by ${topUseCase}.`;
-  if (validationRate < 0.25) return `${profile.name}: your fastest upgrade is ending more work with proof.`;
+  if (isRate(validationRate) && validationRate < 0.25) return `${profile.name}: your fastest upgrade is ending more work with proof.`;
   if (workflowRate < 0.4) return `${profile.name}: the next step is moving from chat to workflow.`;
   return `${profile.name}: a healthy baseline with clear room to compound.`;
 }
@@ -87,7 +87,7 @@ function buildNextMoves(audit, rates) {
   if (fromScore.length) return fromScore.slice(0, 3);
 
   const moves = [];
-  if (rates.contextRate < 0.5 || rates.vagueRate > 0.25) {
+  if ((isRate(rates.contextRate) && rates.contextRate < 0.5) || (isRate(rates.vagueRate) && rates.vagueRate > 0.25)) {
     moves.push({
       title: "Use a prompt frame",
       body: "For important work, start with objective, context, constraints and expected output."
@@ -99,7 +99,7 @@ function buildNextMoves(audit, rates) {
       body: "Attach files, examples, specs or logs so AI works on the actual problem."
     });
   }
-  if (rates.validationRate < 0.3) {
+  if (isRate(rates.validationRate) && rates.validationRate < 0.3) {
     moves.push({
       title: "Finish with proof",
       body: "End sessions with tests, checks, review criteria or a concrete acceptance list."
@@ -131,8 +131,12 @@ function buildLinkedInAngle({ score, topUseCase, workflowRate, validationRate, c
     ["context", contextRate],
     ["workflow", workflowRate],
     ["verification", validationRate]
-  ].sort((a, b) => b[1] - a[1])[0][0];
+  ].filter(([, value]) => isRate(value)).sort((a, b) => b[1] - a[1])[0]?.[0] || "coverage";
   return `A ${score}/100 local AI practice baseline, led by ${topUseCase}, with ${strongest} as the strongest current signal.`;
+}
+
+function isRate(value) {
+  return typeof value === "number" && Number.isFinite(value);
 }
 
 function scoreTone(score) {
