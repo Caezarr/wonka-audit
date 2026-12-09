@@ -79,7 +79,7 @@ export function buildMetrics({ sessions, git }) {
       constraint_rate: nullableRate(promptTotals.constrained, promptTotals.user),
       correction_rate: nullableRate(promptTotals.corrections, promptTotals.user),
       abandoned_session_rate: rate(abandoned, total),
-      iteration_count_avg: total ? round(promptTotals.user / total) : 0
+      iteration_count_avg: total === 0 ? 0 : nullableRate(promptTotals.user, contentObservable.length)
     },
     verifiable_impact: {
       tool_action_rate: rate(action, total),
