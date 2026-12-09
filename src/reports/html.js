@@ -156,7 +156,8 @@ function styleLine(wrapped, metrics, days) {
 }
 
 function contextHint(metrics) {
-  const vague = metrics.interaction_quality?.vague_prompt_rate || 0;
+  const vague = metrics.interaction_quality?.vague_prompt_rate;
+  if (vague === null || vague === undefined) return "Prompt quality was not observable in this window.";
   if (vague > 0.3) return "Reduce vague prompts to unlock better answers.";
   return "Your inputs already carry useful signal.";
 }

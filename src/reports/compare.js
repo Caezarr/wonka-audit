@@ -99,23 +99,23 @@ function kpiRows(base, current) {
 
 function recommendations(base, current) {
   const out = [];
-  const validation = get(current, "metrics.verifiable_impact.validation_rate") || 0;
-  const vague = get(current, "metrics.interaction_quality.vague_prompt_rate") || 0;
-  const contextualizedDelta = (get(current, "metrics.interaction_quality.contextualized_prompt_rate") || 0) -
-    (get(base, "metrics.interaction_quality.contextualized_prompt_rate") || 0);
-  if (validation < 0.25) {
+  const validation = get(current, "metrics.verifiable_impact.validation_rate");
+  const vague = get(current, "metrics.interaction_quality.vague_prompt_rate");
+  const currentContext = get(current, "metrics.interaction_quality.contextualized_prompt_rate");
+  const baseContext = get(base, "metrics.interaction_quality.contextualized_prompt_rate");
+  if (isRate(validation) && validation < 0.25) {
     out.push({
       title: "Prioritize verification",
       body: "Validation remains low. The next training should focus on test, lint, typecheck and review loops."
     });
   }
-  if (vague > 0.3) {
+  if (isRate(vague) && vague > 0.3) {
     out.push({
       title: "Reduce vague prompts",
       body: "Prompt quality is still a bottleneck. Introduce templates tied to real team workflows."
     });
   }
-  if (contextualizedDelta > 0.1) {
+  if (isRate(currentContext) && isRate(baseContext) && (currentContext - baseContext) > 0.1) {
     out.push({
       title: "Scale the winning pattern",
       body: "Contextualized prompts improved meaningfully. Turn the best examples into shared playbooks."
@@ -139,6 +139,10 @@ function interpretDelta(delta) {
 
 function get(obj, path) {
   return path.split(".").reduce((cur, key) => cur && cur[key], obj);
+}
+
+function isRate(value) {
+  return typeof value === "number" && Number.isFinite(value);
 }
 
 function signed(n) {

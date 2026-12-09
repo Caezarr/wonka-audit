@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { collectSafely } from "../src/lib/collection.js";
 import { buildMetrics, buildScore } from "../src/metrics/score.js";
-import { assertComparable } from "../src/reports/compare.js";
+import { assertComparable, renderComparisonReport } from "../src/reports/compare.js";
 import { aggregateAudits } from "../src/enterprise/aggregate.js";
 import { deriveWindow, inWindow } from "../src/lib/time.js";
 import { makePrivacy } from "../src/lib/privacy.js";
@@ -58,6 +58,32 @@ test("comparison rejects incompatible methodologies", () => {
   });
   assert.doesNotThrow(() => assertComparable(audit("same"), audit("same")));
   assert.throws(() => assertComparable(audit("v1"), audit("v2")), /not comparable/);
+});
+
+test("comparison follow-up ignores unobservable validation and prompt rates", () => {
+  const makeAudit = (period, score = 50) => ({
+    methodology: { comparability_key: "same" },
+    collection_window: { start: "2026-06-01T00:00:00Z", end: "2026-07-01T00:00:00Z" },
+    period,
+    org_slug: "local",
+    score: { ai_practice_score: score, dimensions: {} },
+    metrics: {
+      adoption: { total_sessions: 10 },
+      business_usage: { file_context_rate: 0.4, advanced_workflow_rate: 0.4 },
+      interaction_quality: {
+        contextualized_prompt_rate: null,
+        vague_prompt_rate: null,
+        abandoned_session_rate: 0.1
+      },
+      verifiable_impact: { validation_rate: null, test_run_rate: null },
+      fair_usage: { long_session_without_action_rate: 0.05 }
+    }
+  });
+  const md = renderComparisonReport(makeAudit("m0"), makeAudit("m1", 52));
+  assert.doesNotMatch(md, /Prioritize verification/);
+  assert.doesNotMatch(md, /Reduce vague prompts/);
+  assert.doesNotMatch(md, /Scale the winning pattern/);
+  assert.match(md, /Maintain and deepen/);
 });
 
 test("enterprise aggregation suppresses cohorts below the privacy threshold", () => {
