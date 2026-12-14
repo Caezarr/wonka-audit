@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Markdown source coverage uses git `commits_in_window` instead of showing `0` sessions
+- Markdown recommendation fallback ignores unobservable (`null`) rates instead of treating `null < 0.25` as true
+- Malformed `--share-url` values raise "--share-url must use http or https" instead of `TypeError: Invalid URL`
+- Public share no longer ranks a single observable signal as both strongest and weakest
+- Comparison markdown escapes `|` in period labels so Score/KPI tables keep their columns
 - CLI flags that take a value (`--out`, `--org`, `--since`...) now fail with "Missing value for <flag>" instead of swallowing the next flag (`--out --local` used to write to `./--local`)
 - `--compare` requires both paths; `--min-cohort-size` must be an integer
 - `--since` after `--until` is rejected instead of producing an empty report
