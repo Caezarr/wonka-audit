@@ -67,7 +67,7 @@ ${(m.measurement_quality?.notes || []).map((note) => `- ${note}`).join("\n")}
 
 | Source | Status | Sessions |
 | --- | --- | ---: |
-${Object.entries(audit.source_coverage).map(([name, c]) => `| ${name} | ${c.status} | ${c.sessions_detected ?? c.sessions ?? 0} |`).join("\n")}
+${Object.entries(audit.source_coverage).map(([name, c]) => `| ${name} | ${c.status} | ${c.sessions_detected ?? c.sessions ?? c.commits_in_window ?? 0} |`).join("\n")}
 
 ## Recommendations
 
