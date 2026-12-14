@@ -215,7 +215,12 @@ function signalReading(labelText, value, strongExplanation, weakExplanation) {
 
 function safeHttpUrl(value) {
   if (!value) return "";
-  const url = new URL(value);
+  let url;
+  try {
+    url = new URL(value);
+  } catch {
+    throw new Error("--share-url must use http or https");
+  }
   if (!["http:", "https:"].includes(url.protocol)) throw new Error("--share-url must use http or https");
   return url.href;
 }
