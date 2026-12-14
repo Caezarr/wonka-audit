@@ -7,8 +7,8 @@ export function loadAudit(path) {
 
 export function renderComparisonReport(base, current) {
   assertComparable(base, current);
-  const baseLabel = base.period || "base";
-  const currentLabel = current.period || "current";
+  const baseLabel = escapeCell(base.period || "base");
+  const currentLabel = escapeCell(current.period || "current");
   const baseScore = base.score?.ai_practice_score || 0;
   const currentScore = current.score?.ai_practice_score || 0;
   const delta = currentScore - baseScore;
@@ -147,6 +147,10 @@ function isRate(value) {
 
 function signed(n) {
   return n >= 0 ? `+${n}` : `${n}`;
+}
+
+function escapeCell(value) {
+  return String(value).replace(/\|/g, "\\|").replace(/[\r\n]+/g, " ");
 }
 
 function format(v, kind) {
