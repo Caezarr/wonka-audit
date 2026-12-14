@@ -60,6 +60,39 @@ test("comparison rejects incompatible methodologies", () => {
   assert.throws(() => assertComparable(audit("v1"), audit("v2")), /not comparable/);
 });
 
+test("comparison markdown escapes pipe characters in period labels", () => {
+  const makeAudit = (period) => ({
+    methodology: { comparability_key: "same" },
+    collection_window: { start: "2026-06-01T00:00:00Z", end: "2026-07-01T00:00:00Z" },
+    period,
+    org_slug: "local",
+    score: {
+      ai_practice_score: 50,
+      dimensions: {
+        adoption_durable: 10,
+        usage_metier_reel: 10,
+        qualite_interaction: 10,
+        impact_verifiable: 10,
+        usage_juste: 10
+      }
+    },
+    metrics: {
+      adoption: { total_sessions: 10 },
+      business_usage: { file_context_rate: 0.4, advanced_workflow_rate: 0.4 },
+      interaction_quality: {
+        contextualized_prompt_rate: 0.4,
+        vague_prompt_rate: 0.2,
+        abandoned_session_rate: 0.1
+      },
+      verifiable_impact: { validation_rate: 0.3, test_run_rate: 0.1 },
+      fair_usage: { long_session_without_action_rate: 0.05 }
+    }
+  });
+  const md = renderComparisonReport(makeAudit("m0 | extra"), makeAudit("m1 | extra"));
+  assert.match(md, /\| Dimension \| m0 \\\| extra \| m1 \\\| extra \| Delta \|/);
+  assert.doesNotMatch(md, /\| Dimension \| m0 \| extra \|/);
+});
+
 test("comparison follow-up ignores unobservable validation and prompt rates", () => {
   const makeAudit = (period, score = 50) => ({
     methodology: { comparability_key: "same" },

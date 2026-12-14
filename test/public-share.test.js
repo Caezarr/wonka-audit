@@ -36,6 +36,22 @@ test("public share payload excludes enterprise and participant identifiers", () 
   assert.equal(serialized.includes("secret-participant"), false);
 });
 
+test("a single observable signal is not ranked as both strongest and weakest", () => {
+  const payload = buildPublicSharePayload({
+    ...audit,
+    score: { ...audit.score, calibration: { priority_levers: [] } },
+    metrics: {
+      ...audit.metrics,
+      interaction_quality: { contextualized_prompt_rate: null, vague_prompt_rate: null },
+      business_usage: { advanced_workflow_rate: 0.61, file_context_rate: 0.55 },
+      verifiable_impact: { validation_rate: null }
+    }
+  });
+  assert.match(payload.diagnosis.strongest.label, /Workflow/);
+  assert.notEqual(payload.diagnosis.weakest.label, payload.diagnosis.strongest.label);
+  assert.match(payload.diagnosis.weakest.label, /n\/a/);
+});
+
 test("public page includes social metadata and escapes untrusted URLs", () => {
   const html = renderPublicSharePage(audit, { shareUrl: "https://reports.example.com/u/abc/" });
   assert.match(html, /property="og:title"/);
@@ -45,4 +61,6 @@ test("public page includes social metadata and escapes untrusted URLs", () => {
   assert.match(html, /share-card\.svg/);
   assert.doesNotMatch(html, /secret-client|secret-team|secret-participant/);
   assert.throws(() => renderPublicSharePage(audit, { shareUrl: "javascript:alert(1)" }), /http or https/);
+  assert.throws(() => renderPublicSharePage(audit, { shareUrl: "not-a-url" }), /http or https/);
+  assert.throws(() => renderPublicSharePage(audit, { shareUrl: "/relative/path" }), /http or https/);
 });

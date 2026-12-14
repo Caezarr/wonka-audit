@@ -67,7 +67,7 @@ ${(m.measurement_quality?.notes || []).map((note) => `- ${note}`).join("\n")}
 
 | Source | Status | Sessions |
 | --- | --- | ---: |
-${Object.entries(audit.source_coverage).map(([name, c]) => `| ${name} | ${c.status} | ${c.sessions_detected ?? c.sessions ?? 0} |`).join("\n")}
+${Object.entries(audit.source_coverage).map(([name, c]) => `| ${name} | ${c.status} | ${c.sessions_detected ?? c.sessions ?? c.commits_in_window ?? 0} |`).join("\n")}
 
 ## Recommendations
 
@@ -81,25 +81,29 @@ Short prompt/message text may be inspected locally in memory for classification.
 `;
 }
 
+function isRate(value) {
+  return typeof value === "number" && Number.isFinite(value);
+}
+
 function recommendations(audit) {
   if (Array.isArray(audit.recommendations) && audit.recommendations.length) {
     return audit.recommendations;
   }
   const m = audit.metrics;
   const out = [];
-  if (m.interaction_quality.vague_prompt_rate > 0.25) {
+  if (isRate(m.interaction_quality?.vague_prompt_rate) && m.interaction_quality.vague_prompt_rate > 0.25) {
     out.push({
       title: "Improve prompt context",
       body: "Vague prompts are still high. Reinforce templates with objective, context, constraints and expected output."
     });
   }
-  if (m.verifiable_impact.validation_rate < 0.25) {
+  if (isRate(m.verifiable_impact?.validation_rate) && m.verifiable_impact.validation_rate < 0.25) {
     out.push({
       title: "Train validation loops",
       body: "Few sessions end with tests, lint, typecheck or diff review. Add a workshop on AI-assisted verification."
     });
   }
-  if (m.business_usage.advanced_workflow_rate < 0.25) {
+  if (isRate(m.business_usage?.advanced_workflow_rate) && m.business_usage.advanced_workflow_rate < 0.25) {
     out.push({
       title: "Move from chat to workflows",
       body: "Advanced workflows are still limited. Teach file-aware, repo-aware and multi-step usage patterns."
