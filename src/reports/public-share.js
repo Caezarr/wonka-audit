@@ -191,7 +191,16 @@ function buildDiagnosis(audit, wrapped, signals, topUseCases) {
     signalReading("Proof", signals.validation, "You frequently close AI work with tests, checks or review evidence.", "AI work is rarely closed with an observable test, check or review step.")
   ].filter((item) => item.value !== null).sort((a, b) => b.value - a.value);
   const strongest = ranked[0] || signalReading("Coverage", null, "", "This signal was not observable.");
-  const weakest = ranked[ranked.length - 1] || strongest;
+  const weakest = ranked.length >= 2
+    ? ranked[ranked.length - 1]
+    : signalReading(
+      "Coverage",
+      null,
+      "",
+      ranked.length === 1
+        ? "Only one practice signal was observable in this window, so a gap cannot be ranked against it."
+        : "This signal was not observable."
+    );
 
   let title = "Your AI practice has one clear next edge.";
   if (conversations < 10) title = "Your signal is early. More usage will make the pattern clearer.";
