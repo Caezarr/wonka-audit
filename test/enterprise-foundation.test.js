@@ -183,6 +183,15 @@ test("tenant pseudonyms are stable without exposing participant ids", () => {
   assert.throws(() => privacy.stableParticipantHash("employee", "short"), /24 characters/);
 });
 
+test("stableParticipantHash rejects blank or trimmed-short tenant secrets", () => {
+  const privacy = makePrivacy("client", "ephemeral-audit-salt");
+  assert.equal(privacy.stableParticipantHash("employee", undefined), null);
+  assert.equal(privacy.stableParticipantHash("employee", ""), null);
+  assert.throws(() => privacy.stableParticipantHash("employee", "   "), /24 characters/);
+  assert.throws(() => privacy.stableParticipantHash("employee", " ".repeat(24)), /24 characters/);
+  assert.throws(() => privacy.stableParticipantHash("employee", `   ${"x".repeat(21)}`), /24 characters/);
+});
+
 test("audit schema validation rejects incomplete or legacy exports", () => {
   assert.throws(() => validateAuditExport({ schema_version: "1.0" }), /Invalid audit export/);
 });

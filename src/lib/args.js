@@ -11,6 +11,9 @@ function takeValue(argv, i, flag) {
   if (value === undefined || value.startsWith("--")) {
     throw new Error(`Missing value for ${flag}`);
   }
+  if (value.trim() === "") {
+    throw new Error(`Empty value for ${flag}`);
+  }
   return value;
 }
 
@@ -62,7 +65,7 @@ export function parseArgs(argv) {
     else if (arg === "--public-key") args.publicKey = takeValue(argv, i++, arg);
     else if (arg === "--min-cohort-size") {
       const size = Number(takeValue(argv, i++, arg));
-      if (!Number.isInteger(size)) throw new Error("--min-cohort-size must be an integer");
+      if (!Number.isInteger(size) || size < 3) throw new Error("--min-cohort-size must be an integer of at least 3");
       args.minCohortSize = size;
     }
     else if (arg === "--include-examples") args.includeExamples = true;

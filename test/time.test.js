@@ -8,6 +8,15 @@ test("date-only --since/--until cover whole local days", () => {
   assert.equal(end.getTime(), new Date(2026, 10, 30, 23, 59, 59, 999).getTime());
 });
 
+test("whitespace-padded date-only --since/--until match trimmed date-only values", () => {
+  const trimmed = deriveWindow({ since: "2026-06-30", until: "2026-06-30" });
+  const padded = deriveWindow({ since: " 2026-06-30 ", until: " 2026-06-30 " });
+  assert.equal(padded.start.getTime(), trimmed.start.getTime());
+  assert.equal(padded.end.getTime(), trimmed.end.getTime());
+  assert.equal(padded.start.getTime(), new Date(2026, 5, 30).getTime());
+  assert.equal(padded.end.getTime(), new Date(2026, 5, 30, 23, 59, 59, 999).getTime());
+});
+
 test("impossible calendar dates are rejected instead of rolling over", () => {
   assert.throws(() => deriveWindow({ since: "2026-02-31" }), /Invalid date for --since/);
   assert.throws(() => deriveWindow({ until: "2026-13-01" }), /Invalid date for --until/);

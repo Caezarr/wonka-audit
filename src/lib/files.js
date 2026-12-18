@@ -1,4 +1,4 @@
-import { readdirSync, statSync } from "node:fs";
+import { readdirSync, lstatSync } from "node:fs";
 import { join } from "node:path";
 
 export function walkFiles(root, predicate, maxDepth = 5) {
@@ -18,10 +18,11 @@ export function walkFiles(root, predicate, maxDepth = 5) {
       const full = join(dir, entry);
       let stat;
       try {
-        stat = statSync(full);
+        stat = lstatSync(full);
       } catch {
         continue;
       }
+      if (stat.isSymbolicLink()) continue;
       if (stat.isDirectory()) walk(full, depth + 1);
       else if (predicate(full, entry)) out.push({ path: full, mtimeMs: stat.mtimeMs });
     }
