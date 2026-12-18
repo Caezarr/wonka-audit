@@ -30,7 +30,7 @@ export function makePrivacy(orgSlug, auditSalt = randomBytes(32).toString("hex")
      */
     stableParticipantHash(participantId, tenantSecret) {
       if (!participantId || !tenantSecret) return null;
-      if (String(tenantSecret).length < 24) throw new Error("WONKA_AUDIT_TENANT_SECRET must be at least 24 characters");
+      if (String(tenantSecret).trim().length < 24) throw new Error("WONKA_AUDIT_TENANT_SECRET must be at least 24 characters");
       return createHmac("sha256", String(tenantSecret)).update(String(participantId)).digest("hex").slice(0, 32);
     }
   };
