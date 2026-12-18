@@ -46,7 +46,7 @@ function parseUntil(value) {
 }
 
 function isDateOnly(value) {
-  return /^\d{4}-\d{2}-\d{2}$/.test(String(value));
+  return /^\d{4}-\d{2}-\d{2}$/.test(String(value).trim());
 }
 
 function endOfDay(date) {
@@ -54,7 +54,7 @@ function endOfDay(date) {
 }
 
 function parseDateInput(value) {
-  const text = String(value);
+  const text = String(value).trim();
   const match = text.match(/^(\d{4})-(\d{2})-(\d{2})$/);
   if (match) {
     const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])];
