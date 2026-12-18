@@ -52,6 +52,19 @@ test("parseArgs rejects a non-numeric cohort size", () => {
   assert.equal(parseArgs(["--min-cohort-size", "7"]).minCohortSize, 7);
 });
 
+test("parseArgs rejects empty or whitespace-only flag values", () => {
+  assert.throws(() => parseArgs(["--out", ""]), /Empty value for --out/);
+  assert.throws(() => parseArgs(["--out", "   "]), /Empty value for --out/);
+  assert.throws(() => parseArgs(["--org", ""]), /Empty value for --org/);
+});
+
+test("parseArgs rejects --min-cohort-size below 3 and empty values", () => {
+  assert.throws(() => parseArgs(["--min-cohort-size", ""]), /Empty value for --min-cohort-size/);
+  assert.throws(() => parseArgs(["--min-cohort-size", "0"]), /at least 3/);
+  assert.throws(() => parseArgs(["--min-cohort-size", "2"]), /at least 3/);
+  assert.equal(parseArgs(["--min-cohort-size", "3"]).minCohortSize, 3);
+});
+
 test("deriveWindow rejects --since after --until", () => {
   assert.throws(
     () => deriveWindow({ since: "2026-07-01", until: "2026-06-01" }),
