@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Git collector reports `unavailable` with `repos_detected: 0` when cwd is not a git work tree
+- Git `--author` matching uses `--fixed-strings` so `+` and `.` in email addresses are literal
+- Git commit counting uses record separator `%x1e` and joined Co-authored-by trailers so multi-trailer commits are not split and double-counted
 - Markdown source coverage uses git `commits_in_window` instead of showing `0` sessions
 - Markdown recommendation fallback ignores unobservable (`null`) rates instead of treating `null < 0.25` as true
 - Malformed `--share-url` values raise "--share-url must use http or https" instead of `TypeError: Invalid URL`
