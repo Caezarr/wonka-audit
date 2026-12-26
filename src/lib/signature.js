@@ -1,6 +1,6 @@
 import { createPrivateKey, createPublicKey, sign, verify } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { basename, dirname, resolve } from "node:path";
+import { basename, dirname, isAbsolute, join, resolve } from "node:path";
 
 export function signManifest(manifestPath, privateKeyPath) {
   const data = readFileSync(manifestPath);
@@ -19,7 +19,20 @@ export function verifyManifestSignature(signaturePath, publicKeyPath) {
   if (envelope.algorithm !== "Ed25519" || !envelope.manifest || !envelope.signature) {
     throw new Error("Invalid signature envelope");
   }
-  const manifestPath = resolve(dirname(signaturePath), envelope.manifest);
+  const manifestName = envelope.manifest;
+  if (
+    typeof manifestName !== "string"
+    || isAbsolute(manifestName)
+    || manifestName.includes("..")
+    || manifestName.includes("/")
+    || manifestName.includes("\\")
+  ) {
+    throw new Error("Signature envelope manifest must be a plain filename");
+  }
+  const manifestPath = resolve(dirname(signaturePath), manifestName);
+  if (manifestPath !== join(resolve(dirname(signaturePath)), manifestName)) {
+    throw new Error("Signature envelope manifest must be a plain filename");
+  }
   const publicKey = createPublicKey(readFileSync(publicKeyPath, "utf8"));
   const valid = verify(null, readFileSync(manifestPath), publicKey, Buffer.from(envelope.signature, "base64"));
   if (!valid) throw new Error("Manifest signature verification failed");
