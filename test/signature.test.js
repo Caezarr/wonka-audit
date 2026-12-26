@@ -27,6 +27,35 @@ test("Ed25519 signatures detect modified audit manifests", () => {
   assert.throws(() => verifyManifestSignature(signaturePath, publicPath), /verification failed/);
 });
 
+test("verifyManifestSignature rejects non-Ed25519 public keys", () => {
+  for (const [algorithm, options] of [
+    ["rsa", { modulusLength: 2048 }],
+    ["ec", { namedCurve: "P-256" }]
+  ]) {
+    const { publicPath, signaturePath } = signedManifestFixture();
+    const { publicKey } = generateKeyPairSync(algorithm, options);
+    writeFileSync(publicPath, publicKey.export({ type: "spki", format: "pem" }));
+    assert.throws(
+      () => verifyManifestSignature(signaturePath, publicPath),
+      /Ed25519/,
+      `expected rejection for ${algorithm} public key`
+    );
+  }
+});
+
+test("verifyManifestSignature rejects malformed and short signatures", () => {
+  for (const signature of ["not-valid-base64!!!", "AA==", Buffer.alloc(32).toString("base64")]) {
+    const { publicPath, signaturePath } = signedManifestFixture();
+    const envelope = JSON.parse(readFileSync(signaturePath, "utf8"));
+    writeFileSync(signaturePath, JSON.stringify({ ...envelope, signature }));
+    assert.throws(
+      () => verifyManifestSignature(signaturePath, publicPath),
+      /Invalid signature envelope/,
+      `expected rejection for signature=${signature}`
+    );
+  }
+});
+
 test("verifyManifestSignature rejects path traversal in envelope.manifest", () => {
   for (const manifestName of ["../secret.json", "/etc/passwd", "nested/relative/manifest.json"]) {
     const { publicPath, signaturePath } = signedManifestFixture();
