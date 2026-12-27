@@ -40,17 +40,11 @@ export function aggregateAudits(audits, { minCohortSize = 5 } = {}) {
   const methodologyKeys = new Set(audits.map((audit) => audit.methodology?.comparability_key));
   if (methodologyKeys.size > 1) throw new Error("Cannot aggregate audits with incompatible methodologies.");
 
+  const { selected, duplicateParticipantExportsSkipped, exportsWithoutStableParticipant } = selectAudits(audits);
+
   const cohorts = new Map();
-  const seenParticipants = new Set();
-  let exportsWithoutStableParticipant = 0;
-  for (const audit of audits) {
-    if (audit.participant_hash) {
-      if (seenParticipants.has(audit.participant_hash)) continue;
-      seenParticipants.add(audit.participant_hash);
-    } else {
-      exportsWithoutStableParticipant += 1;
-    }
-    const key = audit.team_slug || "all";
+  for (const audit of selected) {
+    const key = audit.team_slug?.trim() || "all";
     if (!cohorts.has(key)) cohorts.set(key, []);
     cohorts.get(key).push(audit);
   }
@@ -80,13 +74,17 @@ export function aggregateAudits(audits, { minCohortSize = 5 } = {}) {
       small_cohorts_suppressed: true
     },
     input_export_count: audits.length,
-    unique_participant_count: audits.length - (audits.filter((audit) => audit.participant_hash).length - seenParticipants.size),
+    unique_participant_count: selected.length,
+    duplicate_participant_exports_skipped: duplicateParticipantExportsSkipped,
     cohorts: visible,
     suppressed_cohorts: suppressed,
     limitations: [
       exportsWithoutStableParticipant
         ? `${exportsWithoutStableParticipant} export(s) lacked a stable participant hash and could not be deduplicated.`
         : "Participant exports were deduplicated using tenant-scoped HMAC pseudonyms.",
+      ...(duplicateParticipantExportsSkipped
+        ? [`${duplicateParticipantExportsSkipped} duplicate participant export(s) were skipped.`]
+        : []),
       "Aggregates describe observed practice and do not establish causal training impact."
     ]
   };
@@ -110,6 +108,44 @@ Suppressed cohorts: ${aggregate.suppressed_cohorts.length}
 
 The score is directional and uncalibrated. Individual rows are never included in this aggregate.
 `;
+}
+
+function selectAudits(audits) {
+  const winnerByHash = new Map();
+  let duplicateParticipantExportsSkipped = 0;
+  let exportsWithoutStableParticipant = 0;
+
+  audits.forEach((audit, index) => {
+    if (!audit.participant_hash) {
+      exportsWithoutStableParticipant += 1;
+      return;
+    }
+    const current = winnerByHash.get(audit.participant_hash);
+    if (!current) {
+      winnerByHash.set(audit.participant_hash, { audit, index });
+      return;
+    }
+    duplicateParticipantExportsSkipped += 1;
+    if (generatedAtMs(audit) > generatedAtMs(current.audit)) {
+      winnerByHash.set(audit.participant_hash, { audit, index });
+    }
+  });
+
+  const selected = [];
+  audits.forEach((audit, index) => {
+    if (!audit.participant_hash) {
+      selected.push(audit);
+      return;
+    }
+    if (winnerByHash.get(audit.participant_hash)?.index === index) selected.push(audit);
+  });
+
+  return { selected, duplicateParticipantExportsSkipped, exportsWithoutStableParticipant };
+}
+
+function generatedAtMs(audit) {
+  const timestamp = Date.parse(audit.generated_at);
+  return Number.isFinite(timestamp) ? timestamp : Number.NEGATIVE_INFINITY;
 }
 
 function summarize(values) {
