@@ -36,7 +36,9 @@ jobs:
         os: [ubuntu-latest, macos-latest, windows-latest]
         node: [18, 20, 22]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    # Job timeout includes queue time. macOS GitHub-hosted runners are scarce;
+    # a 15-minute cap cancelled jobs before a runner was assigned (see #51).
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
