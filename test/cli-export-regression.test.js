@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execSync } from "node:child_process";
-import { readFileSync, rmSync, existsSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, existsSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
@@ -45,10 +46,20 @@ function validateJsonShape(obj, path = "") {
 test("CLI export produces JSON matching the golden fixture shape", () => {
   if (existsSync(tmpDir)) rmSync(tmpDir, { recursive: true });
 
+  const isolatedHome = mkdtempSync(join(tmpdir(), "wonka-cli-home-"));
   const cliPath = join(__dirname, "..", "src", "cli.js");
   execSync(
     `node "${cliPath}" --metadata-only --since 1990-01-01 --until 1990-01-02 --out "${tmpDir}"`,
-    { encoding: "utf8", stdio: "pipe" }
+    {
+      encoding: "utf8",
+      timeout: 20000,
+      stdio: ["ignore", "pipe", "pipe"],
+      env: {
+        ...process.env,
+        HOME: isolatedHome,
+        USERPROFILE: isolatedHome
+      }
+    }
   );
 
   const outputPath = join(tmpDir, "wonka-ai-audit-report.json");

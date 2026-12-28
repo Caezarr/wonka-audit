@@ -1,0 +1,57 @@
+name: CI macOS
+
+# Last resort for #51: keep the macOS × Node 18/20/22 matrix, but do not let
+# a runner-queue miss fail the blocking CI workflow.
+#
+# Evidence on Caezarr/wonka-audit:
+# - macos-latest (now macos-26) and macos-15 both never received a runner
+#   (empty steps, runner_name "") and were cancelled after ~15 min.
+# - Job timeout-minutes includes queue wait, but GitHub still cancelled at
+#   ~15 min even with a 60-minute job cap.
+# - A job killed while waiting is conclusion=cancelled. continue-on-error
+#   absorbs failures, not cancellations, so a macOS leg in ci.yml turns the
+#   whole run red and blocks merge of otherwise-green ubuntu/windows jobs.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-macos-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15]
+        node: [18, 20, 22]
+    runs-on: ${{ matrix.os }}
+    # Non-blocking: this workflow is advisory. Branch protection should
+    # require "CI", not "CI macOS", until GitHub assigns macOS runners here.
+    continue-on-error: true
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Tests
+        timeout-minutes: 3
+        run: npm test
+      - name: Package inspection
+        timeout-minutes: 3
+        run: npm run pack:check
+      - name: Metadata-only smoke
+        timeout-minutes: 3
+        env:
+          HOME: ${{ runner.temp }}/wonka-empty-home
+          USERPROFILE: ${{ runner.temp }}/wonka-empty-home
+        run: node src/cli.js --metadata-only --since 1990-01-01 --until 1990-01-02 --out .tmp/smoke
+      - name: Privacy assertion
+        timeout-minutes: 1
+        run: node -e "const a=require('./.tmp/smoke/wonka-ai-audit-report.json'); if(a.privacy.local_content_inspection!==false||a.score.ai_practice_score!==0) process.exit(1)"
