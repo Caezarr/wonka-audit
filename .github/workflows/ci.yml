@@ -45,10 +45,14 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
       - name: Tests
+        timeout-minutes: 3
         run: npm test
       - name: Package inspection
+        timeout-minutes: 3
         run: npm run pack:check
       - name: Metadata-only smoke
+        timeout-minutes: 3
         run: node src/cli.js --metadata-only --since 1990-01-01 --until 1990-01-02 --out .tmp/smoke
       - name: Privacy assertion
+        timeout-minutes: 1
         run: node -e "const a=require('./.tmp/smoke/wonka-ai-audit-report.json'); if(a.privacy.local_content_inspection!==false||a.score.ai_practice_score!==0) process.exit(1)"
