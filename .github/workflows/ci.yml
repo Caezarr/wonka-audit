@@ -33,16 +33,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # macos-latest currently aliases macos-26 (actions/runner-images).
-        # Those jobs never received a runner (empty steps, runner_name "") and
-        # were cancelled after ~15 min even with a 60-minute job timeout.
-        # macos-15 is still a GA public-repo label.
-        os: [ubuntu-latest, macos-15, windows-latest]
+        # macOS lives in ci-macos.yml (non-blocking). GitHub-hosted macOS
+        # runners are not assigned on this repo: macos-latest (macos-26) and
+        # macos-15 both cancelled with empty steps / runner_name "" after ~15
+        # min. A cancelled job fails the whole CI run; continue-on-error does
+        # not absorb cancellation. See #51 / #52.
+        os: [ubuntu-latest, windows-latest]
         node: [18, 20, 22]
     runs-on: ${{ matrix.os }}
-    # Job timeout includes queue time. Keep headroom if a macOS runner is slow
-    # to assign; per-step timeouts still fail a hang fast with logs.
-    timeout-minutes: 60
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
