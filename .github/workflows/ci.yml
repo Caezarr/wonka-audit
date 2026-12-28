@@ -52,6 +52,12 @@ jobs:
         run: npm run pack:check
       - name: Metadata-only smoke
         timeout-minutes: 3
+        env:
+          # Collectors resolve ~/.claude, ~/.codex and Cursor app-support from
+          # os.homedir(). Point at an empty temp home so the smoke never walks
+          # the runner's real Library/Application Support tree.
+          HOME: ${{ runner.temp }}/wonka-empty-home
+          USERPROFILE: ${{ runner.temp }}/wonka-empty-home
         run: node src/cli.js --metadata-only --since 1990-01-01 --until 1990-01-02 --out .tmp/smoke
       - name: Privacy assertion
         timeout-minutes: 1
